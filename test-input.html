@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Input Formatting Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+        .test-input {
+            font-size: 18px;
+            padding: 10px;
+            width: 300px;
+            border: 2px solid #333;
+            border-radius: 4px;
+        }
+        .debug-info {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 4px;
+        }
+        .log {
+            background: #000;
+            color: #0f0;
+            font-family: monospace;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Input Formatting Test</h1>
+
+    <div class="test-section">
+        <h2>Test Case 1: Mortgage Amount</h2>
+        <input type="text" id="mortgage-amount" class="test-input" placeholder="Type 1000 here...">
+        <div class="debug-info">
+            <strong>Instructions:</strong> Type "1000" and watch what happens
+            <br><strong>Expected:</strong> Should become "1,000" immediately
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Case 2: Down Payment</h2>
+        <input type="text" id="down-payment" class="test-input" placeholder="Type 500000 here...">
+        <div class="debug-info">
+            <strong>Instructions:</strong> Type "500000" and watch what happens
+            <br><strong>Expected:</strong> Should become "500,000" immediately
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Case 3: Three Zeros</h2>
+        <input type="text" id="three-zeros" class="test-input" placeholder="Type 000 here...">
+        <div class="debug-info">
+            <strong>Instructions:</strong> Type "000" and watch what happens
+            <br><strong>Expected:</strong> Should stay "000" (no formatting)
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Case 4: User Commas</h2>
+        <input type="text" id="user-commas" class="test-input" placeholder="Type 1,000 here...">
+        <div class="debug-info">
+            <strong>Instructions:</strong> Type "1,000" and watch what happens
+            <br><strong>Expected:</strong> Should become "1,000" (correct comma placement)
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Case 5: Blank Field</h2>
+        <input type="text" id="blank-field" class="test-input" placeholder="Leave blank...">
+        <div class="debug-info">
+            <strong>Instructions:</strong> Leave this field blank
+            <br><strong>Expected:</strong> Should show no commas
+        </div>
+    </div>
+
+    <div class="log" id="debug-log">
+        <strong>Debug Log:</strong><br>
+    </div>
+
+    <script>
+        // Simple test implementation
+        class InputFormatter {
+            constructor() {
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.log('Input formatter initialized');
+            }
+
+            bindEvents() {
+                const testInputs = ['mortgage-amount', 'down-payment', 'three-zeros', 'user-commas', 'blank-field'];
+
+                testInputs.forEach(inputId => {
+                    const input = document.getElementById(inputId);
+                    input.addEventListener('input', (e) => this.handleInput(e.target));
+                    input.addEventListener('focus', (e) => this.log(`Focus: ${inputId} = "${e.target.value}"`));
+                    input.addEventListener('blur', (e) => this.log(`Blur: ${inputId} = "${e.target.value}"`));
+                });
+            }
+
+            handleInput(input) {
+                const inputId = input.id;
+                const rawValue = input.value;
+
+                this.log(`Input: ${inputId} = "${rawValue}"`);
+
+                // Apply formatting logic
+                const formattedValue = this.formatInput(inputId, rawValue);
+
+                if (formattedValue !== rawValue) {
+                    this.log(`Formatted: "${rawValue}" → "${formattedValue}"`);
+                    input.value = formattedValue;
+                }
+            }
+
+            formatInput(inputId, value) {
+                // Don't format if field is blank or has only zeros
+                if (value === '' || value === '0' || value === '00' || value === '000') {
+                    return value;
+                }
+
+                // Strip any user-entered commas
+                const digitsOnly = value.replace(/,/g, '');
+
+                // Only format if we have 4+ digits
+                if (digitsOnly.length >= 4) {
+                    return this.formatNumberWithCommas(digitsOnly);
+                }
+
+                return value;
+            }
+
+            formatNumberWithCommas(value) {
+                // Handle decimal numbers
+                const hasDecimal = value.includes('.');
+                let integerPart, decimalPart = '';
+
+                if (hasDecimal) {
+                    [integerPart, decimalPart] = value.split('.');
+                } else {
+                    integerPart = value;
+                }
+
+                // Add commas to integer part
+                const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+                return hasDecimal ? `${formattedInteger}.${decimalPart}` : formattedInteger;
+            }
+
+            log(message) {
+                const logDiv = document.getElementById('debug-log');
+                const timestamp = new Date().toLocaleTimeString();
+                logDiv.innerHTML += `[${timestamp}] ${message}\n`;
+                logDiv.scrollTop = logDiv.scrollHeight;
+                console.log(`[${timestamp}] ${message}`);
+            }
+        }
+
+        // Initialize the test
+        document.addEventListener('DOMContentLoaded', () => {
+            new InputFormatter();
+        });
+    </script>
+</body>
+</html>

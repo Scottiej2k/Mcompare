@@ -2,7 +2,7 @@
 
 class DualMortgageCalculator {
     constructor() {
-        // Scenario A defaults
+        // Scenario A defaults (already formatted in HTML)
         this.scenarioA = {
             mortgageAmount: 2000000,
             downPayment: 1000000,
@@ -11,7 +11,7 @@ class DualMortgageCalculator {
             hoaFees: 2000
         };
 
-        // Scenario B defaults (same as A initially)
+        // Scenario B defaults (already formatted in HTML)
         this.scenarioB = {
             mortgageAmount: 2000000,
             downPayment: 1000000,
@@ -26,6 +26,8 @@ class DualMortgageCalculator {
     init() {
         this.bindEvents();
         this.calculateBoth(); // Calculate with default values
+        this.formatTimeouts = {}; // Initialize formatting timeout storage
+        this.updateTimeouts = {}; // Initialize calculation timeout storage
     }
 
     bindEvents() {
@@ -33,7 +35,7 @@ class DualMortgageCalculator {
         const scenarioAInputs = ['mortgage-amount-a', 'down-payment-a', 'loan-term-a', 'interest-rate-a', 'hoa-fees-a'];
         scenarioAInputs.forEach(inputId => {
             const input = document.getElementById(inputId);
-            input.addEventListener('input', () => this.updateScenarioA());
+            input.addEventListener('input', (e) => this.handleInputChange(e, 'a'));
             input.addEventListener('change', () => this.calculateBoth());
         });
 
@@ -43,32 +45,115 @@ class DualMortgageCalculator {
         const scenarioBInputs = ['mortgage-amount-b', 'down-payment-b', 'loan-term-b', 'interest-rate-b', 'hoa-fees-b'];
         scenarioBInputs.forEach(inputId => {
             const input = document.getElementById(inputId);
-            input.addEventListener('input', () => this.updateScenarioB());
+            input.addEventListener('input', (e) => this.handleInputChange(e, 'b'));
             input.addEventListener('change', () => this.calculateBoth());
         });
 
         document.getElementById('calculate-btn-b').addEventListener('click', () => this.calculateBoth());
     }
 
-    updateScenarioA() {
-        this.scenarioA.mortgageAmount = parseFloat(document.getElementById('mortgage-amount-a').value) || 0;
-        this.scenarioA.downPayment = parseFloat(document.getElementById('down-payment-a').value) || 0;
-        this.scenarioA.loanTerm = parseInt(document.getElementById('loan-term-a').value) || 0;
-        this.scenarioA.interestRate = parseFloat(document.getElementById('interest-rate-a').value) || 0;
-        this.scenarioA.hoaFees = parseFloat(document.getElementById('hoa-fees-a').value) || 0;
+    // Simplified input handler that works like the test version
+    handleInputChange(event, scenario) {
+        const input = event.target;
+        const inputId = input.id;
+        const rawValue = input.value;
+
+        // Handle formatting for monetary fields
+        const monetaryFields = ['mortgage-amount', 'down-payment', 'hoa-fees'];
+        const isMonetaryField = monetaryFields.some(field => input.id.includes(field));
+
+        if (isMonetaryField) {
+            const formattedValue = this.formatInput(inputId, rawValue);
+
+            if (formattedValue !== rawValue) {
+                input.value = formattedValue;
+            }
+        }
+
+        // Update scenario values for calculations (immediate, not debounced)
+        this.updateScenarioValues(scenario);
     }
 
-    updateScenarioB() {
-        this.scenarioB.mortgageAmount = parseFloat(document.getElementById('mortgage-amount-b').value) || 0;
-        this.scenarioB.downPayment = parseFloat(document.getElementById('down-payment-b').value) || 0;
-        this.scenarioB.loanTerm = parseInt(document.getElementById('loan-term-b').value) || 0;
-        this.scenarioB.interestRate = parseFloat(document.getElementById('interest-rate-b').value) || 0;
-        this.scenarioB.hoaFees = parseFloat(document.getElementById('hoa-fees-b').value) || 0;
+    // Simplified formatting logic that works
+    formatInput(inputId, value) {
+        // Don't format if field is blank or has only zeros
+        if (value === '' || value === '0' || value === '00' || value === '000') {
+            return value;
+        }
+
+        // Strip any user-entered commas
+        const digitsOnly = value.replace(/,/g, '');
+
+        // Only format if we have 4+ digits
+        if (digitsOnly.length >= 4) {
+            return this.formatNumberWithCommas(digitsOnly);
+        }
+
+        return value;
+    }
+
+    // Format number with appropriate comma placement
+    formatNumberWithCommas(value) {
+        // Handle decimal numbers (for potential future use)
+        const hasDecimal = value.includes('.');
+        let integerPart, decimalPart = '';
+
+        if (hasDecimal) {
+            [integerPart, decimalPart] = value.split('.');
+        } else {
+            integerPart = value;
+        }
+
+        // Add commas to integer part
+        const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+        // Return formatted number
+        return hasDecimal ? `${formattedInteger}.${decimalPart}` : formattedInteger;
+    }
+
+    // Update scenario values for calculations
+    updateScenarioValues(scenario) {
+        if (scenario === 'a') {
+            this.scenarioA.mortgageAmount = this.parseNumber(document.getElementById('mortgage-amount-a').value) || 0;
+            this.scenarioA.downPayment = this.parseNumber(document.getElementById('down-payment-a').value) || 0;
+            this.scenarioA.loanTerm = parseInt(document.getElementById('loan-term-a').value) || 0;
+            this.scenarioA.interestRate = this.parseNumber(document.getElementById('interest-rate-a').value) || 0;
+            this.scenarioA.hoaFees = this.parseNumber(document.getElementById('hoa-fees-a').value) || 0;
+        } else {
+            this.scenarioB.mortgageAmount = this.parseNumber(document.getElementById('mortgage-amount-b').value) || 0;
+            this.scenarioB.downPayment = this.parseNumber(document.getElementById('down-payment-b').value) || 0;
+            this.scenarioB.loanTerm = parseInt(document.getElementById('loan-term-b').value) || 0;
+            this.scenarioB.interestRate = this.parseNumber(document.getElementById('interest-rate-b').value) || 0;
+            this.scenarioB.hoaFees = this.parseNumber(document.getElementById('hoa-fees-b').value) || 0;
+        }
+    }
+
+    // Helper method to parse numbers with comma support
+    parseNumber(value) {
+        if (typeof value !== 'string') return parseFloat(value) || 0;
+
+        // Remove commas and parse as float
+        const cleanedValue = value.replace(/,/g, '');
+        return parseFloat(cleanedValue) || 0;
+    }
+
+    // Format input value with commas
+    formatInputValue(input) {
+        const rawValue = input.value.replace(/,/g, '');
+        const numValue = parseFloat(rawValue);
+
+        if (isNaN(numValue) || rawValue === '') {
+            input.value = rawValue;
+            return;
+        }
+
+        // Format with commas for better readability
+        input.value = new Intl.NumberFormat('en-US').format(numValue);
     }
 
     calculateBoth() {
-        this.updateScenarioA();
-        this.updateScenarioB();
+        this.updateScenarioValues('a');
+        this.updateScenarioValues('b');
 
         const resultsA = this.calculateScenario(this.scenarioA);
         const resultsB = this.calculateScenario(this.scenarioB);

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Input Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-input {
+            font-size: 24px;
+            padding: 15px;
+            width: 100%;
+            border: 3px solid #333;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .debug {
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Simple Input Formatting Test</h1>
+
+    <div class="debug">
+        <strong>Test:</strong> Type "1000" in the field below and see what happens.
+        <br><strong>Expected:</strong> Should become "1,000" immediately when you type the 4th character.
+    </div>
+
+    <input type="text" id="test-input" class="test-input" placeholder="Type 1000 here...">
+
+    <div class="debug" id="debug-info">
+        <strong>Debug Info:</strong><br>
+        <span id="current-value">Current value: ""</span><br>
+        <span id="event-count">Events: 0</span>
+    </div>
+
+    <script>
+        // Ultra-simple test
+        let eventCount = 0;
+
+        document.getElementById('test-input').addEventListener('input', function(e) {
+            eventCount++;
+            const input = e.target;
+            const rawValue = input.value;
+
+            document.getElementById('current-value').textContent = `Current value: "${rawValue}"`;
+            document.getElementById('event-count').textContent = `Events: ${eventCount}`;
+
+            console.log(`Input event ${eventCount}: "${rawValue}"`);
+
+            // Simple formatting logic
+            if (rawValue.length >= 4 && !rawValue.includes(',')) {
+                // Strip any existing commas
+                const digitsOnly = rawValue.replace(/,/g, '');
+
+                // Format with commas
+                const formatted = digitsOnly.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+                if (formatted !== rawValue) {
+                    console.log(`Formatting: "${rawValue}" → "${formatted}"`);
+                    input.value = formatted;
+                }
+            }
+        });
+
+        // Log focus and blur events
+        document.getElementById('test-input').addEventListener('focus', function(e) {
+            console.log('FOCUS event');
+        });
+
+        document.getElementById('test-input').addEventListener('blur', function(e) {
+            console.log('BLUR event');
+        });
+    </script>
+</body>
+</html>

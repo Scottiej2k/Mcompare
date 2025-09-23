@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimal Input Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-input {
+            font-size: 24px;
+            padding: 15px;
+            width: 100%;
+            border: 3px solid #333;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .debug {
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .log {
+            background: #000;
+            color: #0f0;
+            font-family: monospace;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Minimal Input Test - NO FORMATTING</h1>
+
+    <div class="debug">
+        <strong>Test:</strong> This test has NO formatting at all. Just type "1000" and see what happens.
+        <br><strong>Expected:</strong> Should just show "1000" with no changes.
+    </div>
+
+    <input type="text" id="test-input" class="test-input" placeholder="Type 1000 here...">
+
+    <div class="log" id="debug-log">
+        <strong>Debug Log:</strong><br>
+    </div>
+
+    <script>
+        // Absolutely minimal test - no formatting at all
+        let eventCount = 0;
+
+        const input = document.getElementById('test-input');
+        const logDiv = document.getElementById('debug-log');
+
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            const logMessage = `[${timestamp}] ${message}`;
+            logDiv.innerHTML += logMessage + '\n';
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(logMessage);
+        }
+
+        // Just log input events - NO MODIFICATION of input value
+        input.addEventListener('input', function(e) {
+            eventCount++;
+            const rawValue = e.target.value;
+
+            log(`Input event ${eventCount}: "${rawValue}" (length: ${rawValue.length})`);
+
+            // NO FORMATTING - just log what happens
+            // This should show us if the basic input is working
+        });
+
+        // Log other events
+        input.addEventListener('focus', function(e) {
+            log('FOCUS event');
+        });
+
+        input.addEventListener('blur', function(e) {
+            log('BLUR event');
+        });
+
+        input.addEventListener('keydown', function(e) {
+            log(`Keydown: "${e.key}" (code: ${e.keyCode})`);
+        });
+
+        input.addEventListener('keyup', function(e) {
+            log(`Keyup: "${e.key}" (code: ${e.keyCode})`);
+        });
+
+        log('Test initialized - no formatting applied');
+    </script>
+</body>
+</html>
