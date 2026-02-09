@@ -373,7 +373,7 @@ class DualMortgageCalculator {
         // Remove existing animation class if present
         input.classList.remove('field-updated');
         
-        // Trigger reflow to restart animation
+        // Force browser reflow to restart CSS animation
         void input.offsetWidth;
         
         // Add animation class
