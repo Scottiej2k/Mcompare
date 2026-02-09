@@ -58,6 +58,9 @@ class DualMortgageCalculator {
         const inputId = input.id;
         const rawValue = input.value;
 
+        // Add visual feedback for field update
+        this.addVisualFeedback(input);
+
         // Handle formatting for monetary fields
         const monetaryFields = ['mortgage-amount', 'down-payment', 'hoa-fees'];
         const isMonetaryField = monetaryFields.some(field => input.id.includes(field));
@@ -228,26 +231,46 @@ class DualMortgageCalculator {
             }).format(amount);
         };
 
-        // Calculate differences
-        const monthlyDiff = resultsB.monthlyTotal - resultsA.monthlyTotal;
-        const interestDiff = resultsB.totalInterest - resultsA.totalInterest;
+        // Determine which scenario is better (cheaper)
         const totalCostDiff = resultsB.totalCost - resultsA.totalCost;
+        let isABetter;
+        if (Math.abs(totalCostDiff) < 0.01) {
+            // Essentially equal
+            isABetter = null;
+        } else {
+            isABetter = totalCostDiff > 0; // B costs more, so A is better
+        }
+        
+        // Calculate differences showing savings (always positive)
+        const monthlyDiff = Math.abs(resultsB.monthlyTotal - resultsA.monthlyTotal);
+        const interestDiff = Math.abs(resultsB.totalInterest - resultsA.totalInterest);
+        const costDiff = Math.abs(totalCostDiff);
 
-        // Calculate percentages
-        const monthlyPercent = resultsA.monthlyTotal !== 0 ? (monthlyDiff / resultsA.monthlyTotal) * 100 : 0;
-        const interestPercent = resultsA.totalInterest !== 0 ? (interestDiff / resultsA.totalInterest) * 100 : 0;
-        const totalCostPercent = resultsA.totalCost !== 0 ? (totalCostDiff / resultsA.totalCost) * 100 : 0;
+        // Calculate percentages based on the worse option
+        const monthlyPercent = isABetter === true ? 
+            (resultsB.monthlyTotal !== 0 ? (monthlyDiff / resultsB.monthlyTotal) * 100 : 0) :
+            isABetter === false ?
+            (resultsA.monthlyTotal !== 0 ? (monthlyDiff / resultsA.monthlyTotal) * 100 : 0) : 0;
+        const interestPercent = isABetter === true ?
+            (resultsB.totalInterest !== 0 ? (interestDiff / resultsB.totalInterest) * 100 : 0) :
+            isABetter === false ?
+            (resultsA.totalInterest !== 0 ? (interestDiff / resultsA.totalInterest) * 100 : 0) : 0;
+        const totalCostPercent = isABetter === true ?
+            (resultsB.totalCost !== 0 ? (costDiff / resultsB.totalCost) * 100 : 0) :
+            isABetter === false ?
+            (resultsA.totalCost !== 0 ? (costDiff / resultsA.totalCost) * 100 : 0) : 0;
 
-        // Update comparison display
-        this.updateComparisonItem('monthly', monthlyDiff, monthlyPercent);
-        this.updateComparisonItem('interest', interestDiff, interestPercent);
-        this.updateComparisonItem('total-cost', totalCostDiff, totalCostPercent);
+        // Update comparison display to show savings
+        this.updateComparisonItem('monthly', monthlyDiff, monthlyPercent, true);
+        this.updateComparisonItem('interest', interestDiff, interestPercent, true);
+        this.updateComparisonItem('total-cost', costDiff, totalCostPercent, true);
 
-        // Update summary
+        // Update summary and scenario labels
         this.updateSummary(resultsA, resultsB, totalCostDiff);
+        this.updateScenarioLabels(isABetter);
     }
 
-    updateComparisonItem(type, diff, percent) {
+    updateComparisonItem(type, diff, percent, showSavings = false) {
         const valueEl = document.getElementById(`${type}-diff`);
         const percentEl = document.getElementById(`${type}-diff-percent`);
         const itemEl = valueEl.closest('.comparison-item');
@@ -261,12 +284,12 @@ class DualMortgageCalculator {
             }).format(Math.abs(amount));
         };
 
-        // Update values
-        valueEl.textContent = diff >= 0 ? `+${formatCurrency(diff)}` : `-${formatCurrency(diff)}`;
-        percentEl.textContent = `${diff >= 0 ? '+' : '-'}${Math.abs(percent).toFixed(1)}%`;
-
-        // Update colors
-        if (diff < 0) {
+        // Update values - show as savings (always positive and green)
+        if (showSavings) {
+            valueEl.textContent = formatCurrency(diff);
+            percentEl.textContent = `${Math.abs(percent).toFixed(1)}% less`;
+            
+            // Make it always positive (green)
             valueEl.classList.add('positive');
             valueEl.classList.remove('negative');
             percentEl.classList.add('positive');
@@ -274,18 +297,31 @@ class DualMortgageCalculator {
             itemEl.classList.add('positive-bg');
             itemEl.classList.remove('negative-bg');
         } else {
-            valueEl.classList.add('negative');
-            valueEl.classList.remove('positive');
-            percentEl.classList.add('negative');
-            percentEl.classList.remove('positive');
-            itemEl.classList.add('negative-bg');
-            itemEl.classList.remove('positive-bg');
+            // Legacy behavior (not used anymore)
+            valueEl.textContent = diff >= 0 ? `+${formatCurrency(diff)}` : `-${formatCurrency(diff)}`;
+            percentEl.textContent = `${diff >= 0 ? '+' : '-'}${Math.abs(percent).toFixed(1)}%`;
+
+            if (diff < 0) {
+                valueEl.classList.add('positive');
+                valueEl.classList.remove('negative');
+                percentEl.classList.add('positive');
+                percentEl.classList.remove('negative');
+                itemEl.classList.add('positive-bg');
+                itemEl.classList.remove('negative-bg');
+            } else {
+                valueEl.classList.add('negative');
+                valueEl.classList.remove('positive');
+                percentEl.classList.add('negative');
+                percentEl.classList.remove('positive');
+                itemEl.classList.add('negative-bg');
+                itemEl.classList.remove('positive-bg');
+            }
         }
     }
 
     updateSummary(resultsA, resultsB, totalCostDiff) {
         const summaryValueEl = document.getElementById('summary-value');
-        const summaryLabelEl = document.getElementById('summary-label');
+        const summaryLabelEl = document.querySelector('.summary-label');
         const summaryBoxEl = document.getElementById('summary-box');
 
         const formatCurrency = (amount) => {
@@ -298,18 +334,55 @@ class DualMortgageCalculator {
         };
 
         if (totalCostDiff <= 0) {
-            // Scenario A is cheaper
-            summaryLabelEl.textContent = 'Scenario A saves:';
+            // Scenario A is cheaper (better)
+            summaryLabelEl.textContent = 'Better Option saves:';
             summaryValueEl.textContent = formatCurrency(Math.abs(totalCostDiff));
             summaryBoxEl.classList.add('positive-bg');
             summaryBoxEl.classList.remove('negative-bg');
         } else {
-            // Scenario B is cheaper
-            summaryLabelEl.textContent = 'Scenario B saves:';
+            // Scenario B is cheaper (better)
+            summaryLabelEl.textContent = 'Better Option saves:';
             summaryValueEl.textContent = formatCurrency(totalCostDiff);
-            summaryBoxEl.classList.add('negative-bg');
-            summaryBoxEl.classList.remove('positive-bg');
+            summaryBoxEl.classList.add('positive-bg');
+            summaryBoxEl.classList.remove('negative-bg');
         }
+    }
+
+    updateScenarioLabels(isABetter) {
+        // Update scenario A label
+        const scenarioALabel = document.querySelector('.scenario-section:first-child .input-section h2');
+        // Update scenario B label
+        const scenarioBLabel = document.querySelector('.scenario-section:last-child .input-section h2');
+        
+        if (isABetter === null) {
+            // Equal - no better option
+            scenarioALabel.textContent = 'Scenario A';
+            scenarioBLabel.textContent = 'Scenario B';
+        } else if (isABetter) {
+            // A is better (cheaper)
+            scenarioALabel.textContent = 'Scenario A (Better Option)';
+            scenarioBLabel.textContent = 'Scenario B';
+        } else {
+            // B is better (cheaper)
+            scenarioALabel.textContent = 'Scenario A';
+            scenarioBLabel.textContent = 'Scenario B (Better Option)';
+        }
+    }
+
+    addVisualFeedback(input) {
+        // Remove existing animation class if present
+        input.classList.remove('field-updated');
+        
+        // Force browser reflow to restart CSS animation
+        void input.offsetWidth;
+        
+        // Add animation class
+        input.classList.add('field-updated');
+        
+        // Remove class after animation completes
+        setTimeout(() => {
+            input.classList.remove('field-updated');
+        }, 600);
     }
 }
 
