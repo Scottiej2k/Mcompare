@@ -88,6 +88,27 @@ header p {
     box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
 }
 
+/* Visual feedback animation for updated fields */
+@keyframes fieldUpdate {
+    0% {
+        background-color: white;
+        border-color: #dee2e6;
+    }
+    50% {
+        background-color: #e3f2fd;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+    }
+    100% {
+        background-color: white;
+        border-color: #dee2e6;
+    }
+}
+
+.input-group input.field-updated {
+    animation: fieldUpdate 0.6s ease;
+}
+
 .calculate-btn {
     width: 100%;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
